@@ -34,8 +34,8 @@ TITOLO = "Rete bus UdR 7"
 # Vuoto = sito con i soli orari programmati.
 REALTIME = "https://udr-realtime.antonini1971.workers.dev"
 
-# calendari imposti (al posto di calendar.txt; le date di calendar_dates.txt sono ignorate)
-# service_id -> etichetta, giorni della settimana (0 = lunedì), validità; la domenica non ci sono corse
+# etichette dei calendari; giorni (0 = lunedì) e validità valgono solo se calendar.txt non indica giorni della settimana
+# (come nel GTFS del 17/09/2026). In ogni caso si applicano le eccezioni di calendar_dates.txt.
 CALENDARI = {
     "udr7_10": ("Scolastico feriale", {0, 1, 2, 3, 4}, "20260921", "20270608"),
     "udr7_20": ("Scolastico sabato", {5}, "20260921", "20270608"),
@@ -343,21 +343,40 @@ def build(zpath):
         v.sort(key=lambda r: int(r["stop_sequence"]))
     trips = [t for t in trips if st_by_trip.get(t["trip_id"])]
 
-    # ---- calendari: imposti da CALENDARI, senza eccezioni
+    # ---- calendari: calendar.txt del GTFS (o CALENDARI se un calendario non ha giorni della settimana),
+    # poi le eccezioni di calendar_dates.txt (1 = corse aggiunte in quella data, 2 = corse soppresse)
     used = {t["service_id"] for t in trips}
+    cal = {c["service_id"]: c for c in read(zf, "calendar.txt")}
+    eccezioni = defaultdict(dict)
+    for c in read(zf, "calendar_dates.txt"):
+        eccezioni[c["service_id"].strip()][c["date"].strip()] = c["exception_type"].strip()
+    giorni_gtfs = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
     servizi = {}
-    for svc, (label, wd, dal, al) in CALENDARI.items():
-        if svc not in used:
+    for svc in sorted(used, key=lambda s: (s not in CALENDARI, s)):
+        label, wd, dal, al = CALENDARI.get(svc, (None, set(), None, None))
+        c = cal.get(svc)
+        if c and any(c.get(g, "0").strip() == "1" for g in giorni_gtfs):
+            wd = {i for i, g in enumerate(giorni_gtfs) if c.get(g, "0").strip() == "1"}
+            dal, al = c["start_date"].strip(), c["end_date"].strip()
+        base = set()
+        if dal and al:
+            d = datetime.datetime.strptime(dal, "%Y%m%d").date()
+            end = datetime.datetime.strptime(al, "%Y%m%d").date()
+            while d <= end:
+                if d.weekday() in wd:
+                    base.add(ymd(d))
+                d += datetime.timedelta(days=1)
+        ecc = eccezioni.get(svc, {})
+        aggiunte = {d for d, e in ecc.items() if e == "1"}
+        soppresse = {d for d, e in ecc.items() if e == "2"}
+        ds = sorted((base | aggiunte) - soppresse)
+        if not ds:
             continue
-        d = datetime.datetime.strptime(dal, "%Y%m%d").date()
-        end = datetime.datetime.strptime(al, "%Y%m%d").date()
-        ds = []
-        while d <= end:
-            if d.weekday() in wd:
-                ds.append(ymd(d))
-            d += datetime.timedelta(days=1)
-        servizi[svc] = {"label": label, "dal": ds[0], "al": ds[-1], "esclusi": [],
-                        "date": ds, "giorni": len(ds), "scol": True}
+        # date soppresse che cadrebbero nel calendario: nel quadro orario "Non si effettua: …"
+        esclusi = sorted(d for d in soppresse if d in base and ds[0] <= d <= ds[-1])
+        servizi[svc] = {"label": label or service_label(wd or {datetime.datetime.strptime(d, "%Y%m%d").weekday() for d in ds}),
+                        "dal": ds[0], "al": ds[-1], "esclusi": esclusi,
+                        "date": ds, "giorni": len(ds), "scol": svc in CALENDARI}
     used_svc = list(servizi)
     labels = Counter(v["label"] for v in servizi.values())
     for sv, v in servizi.items():  # due calendari con la stessa etichetta: si distinguono col codice
