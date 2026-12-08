@@ -9,8 +9,10 @@ Sito con mappa interattiva e quadri orari della rete, generato dal GTFS. È un u
   CON Contigliano, CSA Castel Sant'Angelo, LEO Leonessa; le linee con codice numerico, es. 29_1 o 66_3, sono
   le intercomunali) con ricerca per linea, comune o fermata e numero di corse nel giorno scelto.
 - **Giorno**: si sceglie una data; linee, corse e partenze seguono i calendari.
-- **Calendari**: non si usano `calendar.txt` e `calendar_dates.txt` del GTFS (che coprono solo due settimane),
-  ma quelli impostati in `CALENDARI` in testa a `build_data.py`, senza eccezioni:
+- **Calendari**: si usano `calendar.txt` e le eccezioni di `calendar_dates.txt` del GTFS (`exception_type` 1 =
+  corse aggiunte in quella data, 2 = corse soppresse: la data sparisce dal giorno scelto e il quadro orario
+  riporta «Non si effettua: …»). `CALENDARI` in testa a `build_data.py` dà le etichette e serve da riserva solo
+  se un calendario di `calendar.txt` non indica giorni della settimana (come nel GTFS del 17/09/2026):
   - `udr7_10` *Scolastico feriale*: dal lunedì al venerdì, dal 21/09/2026 all'08/06/2027;
   - `udr7_20` *Scolastico sabato*: il sabato, dal 21/09/2026 all'08/06/2027;
   - la domenica non ci sono corse.
