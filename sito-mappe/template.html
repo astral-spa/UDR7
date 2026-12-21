@@ -1713,7 +1713,7 @@ function updateVehicles() {
       if (!activeOn(t.svc, state.day)) return;
       t.corse.forEach(c => {
         // in viaggio secondo il tempo reale: la posizione è quella dell'orario spostato del ritardo
-        const r = live ? rt.trips.get(rtKey(c)) : null, inv = r && r.stato === "IN_SERVICE", dm = inv ? (r.ritardo || 0) / 60 : 0;
+        const r = live ? rtCerca(rtKey(c)) : null, inv = r && r.stato === "IN_SERVICE", dm = inv ? (r.ritardo || 0) / 60 : 0;
         const b = (inv && busLive(c, t, m - dm, rtNextRow(c))) || busAt(c, t, m - dm); if (!b || !b.ll) return;
         seen.add(c.id);
         if (inv) nLive++;
@@ -1790,11 +1790,31 @@ $("#vehPlay").addEventListener("click", () => {
 const REALTIME = /*REALTIME*/"";
 const rt = { trips: new Map(), at: null, ok: false, firma: "" };
 const rtLive = () => rt.ok && state.day === ymd(new Date());
-const rtOf = id => rtLive() ? rt.trips.get(id) : null;
-// i dati in tempo reale si abbinano col codice della corsa, la parte finale del trip_id (VO_2026-154-100101001 ->
-// 100101001): un GTFS unificato può avere un prefisso di versione diverso da quello usato dal sistema di bordo
+const rtOf = id => rtLive() ? rtCerca(id) : null;
+// i dati in tempo reale si abbinano col codice della corsa: trip_short_name, altrimenti la parte finale del trip_id
+// (VO_2026-154-100101031 -> 100101031), perché un GTFS unificato può avere un prefisso di versione diverso da quello
+// del sistema di bordo. Il codice va con la linea (route_id VO_2026-BUS-TU250 -> TU250): due UdR possono avere lo
+// stesso codice di corsa, e il proxy dà le corse di tutte le UdR.
 const codiceCorsa = id => String(id).split("-").pop();
-const rtKey = c => codiceCorsa(c.tid || c.id);
+const codiceLinea = id => String(id || "").replace(/^.*-BUS-/, "");
+const lineaDi = new Map();
+LINEE.forEach(l => l.tab.forEach(t => t.corse.forEach(c => lineaDi.set(c, l.id))));
+const rtKey = c => `${c.sn || codiceCorsa(c.tid || c.id)}@${lineaDi.get(c) || ""}`;
+function rtIndice(corse) {
+  const m = new Map(), quante = new Map();
+  corse.forEach(r => { const k = codiceCorsa(r.trip); quante.set(k, (quante.get(k) || 0) + 1); m.set(`${k}@${codiceLinea(r.linea)}`, r); });
+  corse.forEach(r => { const k = codiceCorsa(r.trip); if (quante.get(k) === 1) m.set(k, r); });  // codice unico: basta quello
+  return m;
+}
+// codice + linea, poi solo il codice se è unico; poi, sulla stessa linea, il codice senza le prime cifre (nel GTFS
+// federato alcune corse hanno una cifra in più davanti, es. 6200250001 al posto di 200250001)
+function rtCerca(key) {
+  if (!key || !rt.trips) return null;
+  const [k, l] = String(key).split("@");
+  let r = rt.trips.get(key) || rt.trips.get(k);
+  for (let n = 1; !r && n <= 2 && k.length - n >= 6; n++) r = rt.trips.get(`${k.slice(n)}@${l}`);
+  return r || null;
+}
 const rtMin = r => Math.round((r.ritardo || 0) / 60);
 // riga del quadro della prossima fermata della corsa: "prossima" conta da 0 le fermate servite dalla corsa
 function rtNextRow(c) {
@@ -1864,7 +1884,7 @@ async function rtLoad() {
     const r = await fetch(REALTIME.replace(/\/+$/, "") + "/corse", { cache: "no-store" });
     if (!r.ok) throw new Error("HTTP " + r.status);
     const j = await r.json();
-    rt.trips = new Map((j.corse || []).map(c => [codiceCorsa(c.trip), c]));
+    rt.trips = rtIndice(j.corse || []);
     rt.at = j.aggiornato || new Date().toISOString();
     rt.ok = true;
     // con i dati in tempo reale di oggi i bus si mostrano da soli, se chi usa il sito non ha già scelto
