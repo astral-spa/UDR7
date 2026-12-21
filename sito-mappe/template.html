@@ -1027,6 +1027,13 @@ const ymd = d => d.getFullYear() + String(d.getMonth() + 1).padStart(2, "0") + S
 const fromYmd = s => new Date(+s.slice(0, 4), +s.slice(4, 6) - 1, +s.slice(6, 8));
 const isoOf = s => s.slice(0, 4) + "-" + s.slice(4, 6) + "-" + s.slice(6, 8);
 const itDate = s => fromYmd(s).toLocaleDateString("it-IT", { day: "numeric", month: "short", year: "numeric" });
+// periodo di un calendario nel quadro orario; per i calendari a date (calendar_dates.txt) le date, se poche
+const validita = sv => {
+  if (!sv.solo_date) return `valido dal ${itDate(sv.dal)} al ${itDate(sv.al)}`;
+  if (sv.giorni === 1) return `valido solo il ${itDate(sv.dal)}`;
+  if (sv.giorni <= 6) return `valido solo il ${sv.date.slice(0, -1).map(itDate).join(", ")} e il ${itDate(sv.al)}`;
+  return `valido in ${sv.giorni} giorni dal ${itDate(sv.dal)} al ${itDate(sv.al)}, secondo il calendario dei giorni`;
+};
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
 const itLong = s => fromYmd(s).toLocaleDateString("it-IT", { weekday: "long", day: "numeric", month: "long" });
 function textOn(hex) {
@@ -1457,7 +1464,7 @@ function renderLine() {
           ${v.diff ? `<small>${esc(cap(v.diff))}</small>` : ""}<small>${v.princ ? (v.multi ? "percorso principale · " : "") : "variante · "}${v.n} ${v.n === 1 ? "corsa" : "corse"} in totale${nd ? `, ${nd} nel giorno` : ", nessuna nel giorno"}${v.km != null ? ` · ${v.km.toLocaleString("it-IT")} km` : ""}</small></span></button></li>`;
       }).join("")}</ul></div>`;
     }).join("")}</div>
-    <p class="note">${t.corse.length} corse · ${sv.scol ? "periodo scolastico, " : ""}valido dal ${itDate(sv.dal)} al ${itDate(sv.al)}.${esclusi}
+    <p class="note">${t.corse.length} corse · ${sv.scol ? "periodo scolastico, " : ""}${validita(sv)}.${esclusi}
       ${activeOn(state.svc, state.day) ? "" : ` <b>Questo calendario non è attivo ${esc(itLong(state.day))}.</b>`}
       Sulla mappa la direzione scelta è a tratto pieno con le frecce del senso di marcia (P = partenza, A = arrivo), l'altra è tratteggiata.
       ${showLett ? "La lettera sotto il numero della corsa indica il percorso seguito. " : ""}Clicca un percorso per evidenziarlo e vedere solo le sue fermate, il numero di una corsa per vederla sulla mappa o metterla fra i preferiti (★), o il nome di una fermata per le sue partenze.
