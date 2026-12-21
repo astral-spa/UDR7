@@ -1791,7 +1791,10 @@ const REALTIME = /*REALTIME*/"";
 const rt = { trips: new Map(), at: null, ok: false, firma: "" };
 const rtLive = () => rt.ok && state.day === ymd(new Date());
 const rtOf = id => rtLive() ? rt.trips.get(id) : null;
-const rtKey = c => c.tid || c.id;  // i dati in tempo reale usano il trip_id del GTFS (c.tid se l'id mostrato è un altro)
+// i dati in tempo reale si abbinano col codice della corsa, la parte finale del trip_id (VO_2026-154-100101001 ->
+// 100101001): un GTFS unificato può avere un prefisso di versione diverso da quello usato dal sistema di bordo
+const codiceCorsa = id => String(id).split("-").pop();
+const rtKey = c => codiceCorsa(c.tid || c.id);
 const rtMin = r => Math.round((r.ritardo || 0) / 60);
 // riga del quadro della prossima fermata della corsa: "prossima" conta da 0 le fermate servite dalla corsa
 function rtNextRow(c) {
@@ -1861,7 +1864,7 @@ async function rtLoad() {
     const r = await fetch(REALTIME.replace(/\/+$/, "") + "/corse", { cache: "no-store" });
     if (!r.ok) throw new Error("HTTP " + r.status);
     const j = await r.json();
-    rt.trips = new Map((j.corse || []).map(c => [c.trip, c]));
+    rt.trips = new Map((j.corse || []).map(c => [codiceCorsa(c.trip), c]));
     rt.at = j.aggiornato || new Date().toISOString();
     rt.ok = true;
     // con i dati in tempo reale di oggi i bus si mostrano da soli, se chi usa il sito non ha già scelto
