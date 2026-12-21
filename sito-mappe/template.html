@@ -808,6 +808,7 @@ table.tt .ov { opacity: .35; }
 .chk { display: inline-flex; gap: 6px; align-items: center; font-size: .88rem; cursor: pointer; }
 .note { font-size: .82rem; color: var(--muted); margin: 0 0 10px; }
 .note a { color: var(--accent); }
+.avviso-giorno { margin: 0 0 10px; padding: 8px 12px; border-left: 4px solid #c0392b; background: #fdecea; font-size: .9rem; }
 
 .tt-wrap { overflow: auto; max-height: 70vh; border: 1px solid var(--rule); border-radius: 4px; }
 table.tt { border-collapse: separate; border-spacing: 0; font-variant-numeric: tabular-nums; font-size: .85rem; }
@@ -1472,6 +1473,9 @@ function renderLine() {
     ${scelta ? `<div class="favbar"><span>Corsa delle <b>${hhmm(partenza(scelta))}</b> da ${esc(primaFermata(t, scelta))} → ${esc(t.titolo)}</span>
       <button type="button" class="btn fav-btn" id="favBtn" aria-pressed="${isPreferito(l, scelta)}">${isPreferito(l, scelta) ? "★ Nei preferiti" : "☆ Aggiungi ai preferiti"}</button></div>` : ""}
     ${filtroPerc ? `<p class="note perc-filtro">Percorso ${vlett(pv[state.variant], l.col)}: sono mostrate solo le sue ${servite.size} fermate${state.onlyMain ? " (qui le principali)" : ""}, le altre ${t.fermate.length - servite.size} della linea sono nascoste. <a href="#" id="tutteFermate" style="color:var(--accent)">Mostra tutte le fermate</a></p>` : ""}
+    ${activeOn(state.svc, state.day) ? "" : `<p class="avviso-giorno">${tripsOn(l, state.day)
+      ? `Il calendario «${esc(SVC[state.svc].label)}» non vale ${esc(itLong(state.day))}: per gli orari del giorno scegli un calendario col pallino pieno.`
+      : `<b>${esc(cap(itLong(state.day)))} la linea non ha corse.</b> Gli orari qui sotto sono del calendario «${esc(SVC[state.svc].label)}» e non valgono in questo giorno.`}</p>`}
     <div class="tt-wrap"><table class="tt"><thead>${thead}</thead><tbody>${tbody}</tbody></table></div>`;
 
   const p = $("#pannello");
