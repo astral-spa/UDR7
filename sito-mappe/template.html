@@ -2388,7 +2388,7 @@ $("#giorno").addEventListener("change", e => {
   $("#home").innerHTML = esc($("#home").textContent).replace(/UdR \d+$/, "<b>$&</b>");
   $("#sottotitolo").innerHTML = `<span>${esc(D.agenzia.nome)}</span><i> · </i><span>orario dal ${itDate(D.feed.dal)} al ${itDate(D.feed.al)}</span>`;
   $("#piede").innerHTML = `Orario valido dal ${itDate(D.feed.dal)} al ${itDate(D.feed.al)}. ${LINEE.length} linee, ` +
-    `${LINEE.reduce((n, l) => n + l.tab.reduce((m, t) => m + t.corse.length, 0), 0)} corse, ${stopUse.filter(u => u.length).length} fermate servite. ` +
+    `${LINEE.reduce((n, l) => n + new Set(l.tab.flatMap(t => t.corse.map(c => c.id))).size, 0)} corse, ${stopUse.filter(u => u.length).length} fermate servite. ` +
     `Informazioni: ${esc(D.agenzia.nome)}${D.agenzia.tel ? `, telefono <span style="user-select:all">${esc(D.agenzia.tel)}</span>` : ""}` +
     (D.agenzia.url ? `, <a href="${esc(D.agenzia.url)}" target="_blank" rel="noopener">${esc(D.agenzia.url.replace(/^https?:\/\//, "").replace(/\/$/, ""))}</a>` : "") +
     `. Mappe © Esri e fornitori. <button type="button" class="linkbtn" id="apriPrivacy">Privacy e cookie</button>`;

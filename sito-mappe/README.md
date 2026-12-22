@@ -17,6 +17,8 @@ Sito con mappa interattiva e quadri orari della rete, generato dal GTFS. È un u
   senza corse) resta senza servizio. `CALENDARI` in testa a `build_data.py` dà solo le etichette, dal codice finale del
   `service_id`: 10 Feriale scolastico, 11 Feriale non scolastico, 12 Feriale ridotto, 20 Sabato scolastico,
   21 Sabato non scolastico, 30 Festivo, 42 24 e 31 dicembre (un codice non elencato prende l'etichetta dai giorni).
+  Se per una linea nello stesso giorno valgono più `service_id`, le loro corse sono unite in un solo quadro
+  (etichette in `ETICHETTE_GRUPPI`).
 - **Mappa** (sfondi Esri: stradale, topografica, grigio chiaro, satellite): percorsi della linea con frecce del
   senso di marcia, capolinea P/A, varianti di percorso evidenziabili, filtro per zone, schermo intero, stampa.
 - **Quadro orario** per calendario e direzione, con fermate principali o tutte; clic su una corsa per vederla
